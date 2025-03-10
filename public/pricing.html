@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>وزني - Pricing Plans</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://js.stripe.com/v3/"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'wazni-green': '#479F78',
+                        'wazni-beige': '#FAF7F2',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-white min-h-screen">
+    <!-- Mobile View -->
+    <div class="md:hidden min-h-screen flex flex-col px-4 py-8 space-y-6">
+        <!-- Logo -->
+        <div class="flex justify-end mb-8">
+            <div class="flex items-center gap-2">
+                <span class="text-black text-2xl">AI</span>
+                <span class="text-black text-3xl font-bold">وزني</span>
+            </div>
+        </div>
+
+        <!-- Yearly Plan -->
+        <div class="bg-wazni-beige rounded-3xl p-6 flex flex-col items-center">
+            <h2 class="text-3xl font-bold mb-4">Yearly Plan</h2>
+            <p class="text-wazni-green text-xl font-semibold mb-6">60% OFF - Only 0.13$ per Day</p>
+            
+            <div class="bg-white rounded-2xl p-4 w-full text-center mb-6">
+                <h3 class="text-2xl font-bold mb-2">3 Days Free</h3>
+                <p class="text-gray-800 mb-2">Then 3.99 USD per month, billed annually</p>
+                <p class="text-gray-800">Cancel Anytime</p>
+            </div>
+
+            <button onclick="startFreeTrial('yearly')" class="bg-wazni-green text-white font-semibold rounded-full px-8 py-4 w-full text-xl">
+                Start Free Trial
+            </button>
+            
+            <p class="text-gray-500 text-sm mt-4">No charges if you cancel before trial ends</p>
+        </div>
+
+        <!-- Monthly Plan -->
+        <div class="bg-wazni-beige rounded-3xl p-6 flex flex-col items-center">
+            <h2 class="text-3xl font-bold mb-4">Monthly Plan</h2>
+            
+            <div class="bg-white rounded-2xl p-4 w-full text-center mb-6">
+                <h3 class="text-2xl font-bold mb-2">3 Days Free</h3>
+                <p class="text-gray-800 mb-2">Then 9.99 USD per month</p>
+                <p class="text-gray-800">Cancel Anytime</p>
+            </div>
+
+            <button onclick="startFreeTrial('monthly')" class="bg-wazni-green text-white font-semibold rounded-full px-8 py-4 w-full text-xl">
+                Start Free Trial
+            </button>
+            
+            <p class="text-gray-500 text-sm mt-4">No charges if you cancel before trial ends</p>
+        </div>
+
+        <!-- Support -->
+        <div class="text-center mt-8">
+            <p class="text-wazni-green">WhatsApp Live Chat Support Available at:</p>
+            <a href="tel:+13322384581" class="text-wazni-green font-semibold">+1 (332) 238-4581</a>
+        </div>
+    </div>
+
+    <!-- Desktop View -->
+    <div class="hidden md:flex flex-col items-center justify-center min-h-screen px-6 text-center">
+        <div class="bg-white/90 p-8 rounded-lg shadow-lg max-w-md">
+            <h2 class="text-wazni-green text-2xl font-medium mb-4">Mobile Only Experience</h2>
+            <p class="text-gray-600">Please access Wazni from your mobile device. We currently don't support desktop version.</p>
+        </div>
+    </div>
+
+    <script>
+        const stripe = Stripe('pk_test_51HBffiAxdQ5HhzsitjOLUpWDtkT28sxiYIz5FSTTG5rvs8X4iJtdW36BYBfSmvGSMocN55ue1d4yRrTdqqbX6YEt00pvQebHIy');
+        
+        async function startFreeTrial(plan) {
+            try {
+                // Show loading state
+                const button = event.target;
+                const originalText = button.textContent;
+                button.disabled = true;
+                button.textContent = 'Loading...';
+
+                // Get the price ID based on the plan
+                const priceId = plan === 'yearly' 
+                    ? 'price_1QtcIuAxdQ5HhzsiUenbhEwq'  // Yearly plan price ID
+                    : 'price_1QtcIvAxdQ5Hhzsi0KDJ0BSP'; // Monthly plan price ID
+
+                // Create a checkout session
+                const response = await fetch('/api/create-checkout-session', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        priceId,
+                        plan
+                    }),
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to create checkout session');
+                }
+
+                const session = await response.json();
+                console.log('Checkout session created:', session);
+
+                // Redirect to Stripe Checkout
+                const result = await stripe.redirectToCheckout({
+                    sessionId: session.id
+                });
+
+                if (result.error) {
+                    throw new Error(result.error.message);
+                }
+            } catch (error) {
+                console.error('Error starting trial:', error);
+                alert('Sorry, something went wrong. Please try again or contact support.');
+            } finally {
+                // Reset button state
+                if (button) {
+                    button.disabled = false;
+                    button.textContent = originalText;
+                }
+            }
+        }
+    </script>
+</body>
+</html> 

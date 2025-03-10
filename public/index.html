@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>وزني - Wazni</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'wazni-green': '#479F78',
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-wazni-green min-h-screen">
+  <!-- Mobile View -->
+  <div class="md:hidden min-h-screen flex flex-col">
+    <div class="flex-1 flex flex-col items-center justify-center">
+      <div class="flex flex-col items-center mb-16">
+        <h1 class="text-white text-2xl mb-2">Welcome to</h1>
+        <h2 class="text-white text-4xl font-medium">وزني</h2>
+      </div>
+      <a href="https://wa.me/+14155238886" class="bg-white text-wazni-green font-medium rounded-full px-8 py-3 no-underline">
+        Open WhatsApp
+      </a>
+    </div>
+    <div class="pb-8 text-center">
+      <a href="/manage-subscription" class="text-white/80 text-sm">Manage Subscription</a>
+    </div>
+  </div>
+
+  <!-- Desktop View -->
+  <div class="hidden md:flex flex-col items-center justify-center min-h-screen px-6 text-center">
+    <div class="bg-white/90 p-8 rounded-lg shadow-lg max-w-md">
+      <h2 class="text-wazni-green text-2xl font-medium mb-4">Mobile Only Experience</h2>
+      <p class="text-gray-600">Please access Wazni from your mobile device. We currently don't support desktop version.</p>
+    </div>
+  </div>
+</body>
+</html>

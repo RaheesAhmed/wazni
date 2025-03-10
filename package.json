@@ -1,0 +1,36 @@
+{
+  "name": "wazni.ai",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "AI-powered food analysis platform with WhatsApp integration",
+  "main": "index.js",
+  "scripts": {
+    "start": "node --no-deprecation index.js",
+    "deploy": "firebase deploy",
+    "deploy:functions": "firebase deploy --only functions",
+    "deploy:hosting": "firebase deploy --only hosting",
+    "serve": "firebase serve",
+    "dev": "nodemon --no-deprecation index.js"
+  },
+  "dependencies": {
+    "axios": "^1.7.9",
+    "chalk": "^5.4.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.18.2",
+    "firebase-admin": "^11.11.0",
+    "firebase-functions": "^6.3.2",
+    "nodemon": "^3.1.9",
+    "openai": "^4.85.1",
+    "puppeteer": "^24.3.0",
+    "qrcode": "^1.5.4",
+    "qrcode-terminal": "^0.12.0",
+    "socket.io": "^4.8.1",
+    "stripe": "^14.25.0",
+    "twilio": "^5.4.5",
+    "whatsapp-web.js": "^1.26.0"
+  },
+  "engines": {
+    "node": "18"
+  }
+}

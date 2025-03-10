@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>وزني - Payment Success</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'wazni-green': '#479F78',
+                        'wazni-beige': '#FAF7F2',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-white min-h-screen">
+    <!-- Mobile View -->
+    <div class="md:hidden min-h-screen flex flex-col px-4 py-8">
+        <!-- Logo -->
+        <div class="flex justify-end mb-8">
+            <div class="flex items-center gap-2">
+                <span class="text-black text-2xl">AI</span>
+                <span class="text-black text-3xl font-bold">وزني</span>
+            </div>
+        </div>
+
+        <div class="flex-1 flex flex-col items-center justify-center text-center">
+            <div class="bg-wazni-beige rounded-3xl p-8 w-full max-w-md">
+                <svg class="w-16 h-16 text-wazni-green mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+                <h1 class="text-2xl font-bold mb-4">Payment Successful!</h1>
+                <p class="text-gray-600 mb-8">Thank you for subscribing to Wazni. Your journey to better health starts now!</p>
+                
+                <p class="text-sm text-gray-500 mb-4">
+                    Redirecting you to WhatsApp in <span id="countdown">3</span> seconds...
+                </p>
+                
+                <a id="whatsappLink" href="#" onclick="redirectToWhatsApp()" class="bg-wazni-green text-white font-semibold rounded-full px-8 py-4 inline-block w-full text-center">
+                    Continue to WhatsApp
+                </a>
+                
+                <p class="text-sm text-gray-500 mt-4">
+                    You'll receive a welcome message on WhatsApp shortly. You can start tracking your calories right away!
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Desktop View -->
+    <div class="hidden md:flex flex-col items-center justify-center min-h-screen px-6 text-center">
+        <div class="bg-white/90 p-8 rounded-lg shadow-lg max-w-md">
+            <h2 class="text-wazni-green text-2xl font-medium mb-4">Mobile Only Experience</h2>
+            <p class="text-gray-600">Please access Wazni from your mobile device. We currently don't support desktop version.</p>
+        </div>
+    </div>
+
+    <script>
+        function redirectToWhatsApp() {
+            const whatsappNumber = '545909195279096';
+            // The bot will send the welcome message, so we don't need to include a message in the URL
+            window.location.href = `https://wa.me/${whatsappNumber}`;
+        }
+
+        // Auto redirect countdown
+        let countdown = 3;
+        const countdownElement = document.getElementById('countdown');
+        const interval = setInterval(() => {
+            countdown--;
+            countdownElement.textContent = countdown;
+            if (countdown <= 0) {
+                clearInterval(interval);
+                redirectToWhatsApp();
+            }
+        }, 1000);
+
+        // Update WhatsApp link
+        document.getElementById('whatsappLink').href = `https://wa.me/545909195279096`;
+    </script>
+</body>
+</html> 

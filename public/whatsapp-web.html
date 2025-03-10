@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>وزني - WhatsApp Integration</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+    <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'wazni-green': '#479F78',
+                        'wazni-light': '#E6F4ED',
+                        'wazni-dark': '#2E6B4F',
+                        'wazni-accent': '#F5A623',
+                        'wazni-error': '#E53E3E',
+                        'wazni-success': '#38A169',
+                        'wazni-warning': '#F6AD55',
+                        'wazni-info': '#4299E1',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gradient-to-br from-wazni-light to-white min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-6xl">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-wazni-green">وزني</h1>
+            <h2 class="text-2xl text-wazni-dark">WhatsApp Integration</h2>
+        </div>
+        
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="space-y-6">
+                <!-- Status Card -->
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                    <div class="bg-wazni-green text-white p-4 flex justify-between items-center">
+                        <h3 class="text-xl font-semibold">WhatsApp Connection</h3>
+                        <span id="status-badge" class="px-3 py-1 rounded-full text-sm bg-wazni-warning text-white">Initializing</span>
+                    </div>
+                    <div class="p-6">
+                        <div id="status-message" class="mb-6 p-4 bg-blue-50 text-blue-700 rounded-lg">
+                            Initializing WhatsApp Web client. Please wait...
+                        </div>
+                        
+                        <div id="qrcode-container">
+                            <h4 class="text-center text-lg font-medium text-wazni-dark mb-4">Scan QR Code with WhatsApp</h4>
+                            <div id="qrcode" class="flex justify-center items-center min-h-[250px]"></div>
+                            <p class="text-center text-gray-500 mt-4">
+                                Open WhatsApp on your phone, tap Menu or Settings and select Linked Devices.
+                                Point your phone to this screen to capture the QR code.
+                            </p>
+                        </div>
+                        
+                        <div id="authenticated-container" class="hidden">
+                            <div class="p-4 bg-green-50 text-green-700 rounded-lg">
+                                <h4 class="font-semibold">Successfully Connected!</h4>
+                                <p>Your WhatsApp account is now connected. You can now test the chatbot by sending messages below.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Test Message Card -->
+                <div id="test-message-card" class="bg-white rounded-xl shadow-lg overflow-hidden hidden">
+                    <div class="bg-wazni-green text-white p-4">
+                        <h3 class="text-xl font-semibold">Test WhatsApp Chatbot</h3>
+                    </div>
+                    <div class="p-6">
+                        <form id="testMessageForm">
+                            <div class="mb-4">
+                                <label for="phoneNumber" class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+                                <input type="tel" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wazni-green focus:border-wazni-green" 
+                                    id="phoneNumber" placeholder="+1234567890" required>
+                                <p class="mt-1 text-sm text-gray-500">Enter phone number with country code (no spaces)</p>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label for="messageType" class="block text-sm font-medium text-gray-700 mb-1">Message Type</label>
+                                <select class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wazni-green focus:border-wazni-green" 
+                                    id="messageType">
+                                    <option value="text">Text Message</option>
+                                    <option value="analyze">Food Analysis</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-4" id="messageTextContainer">
+                                <label for="messageText" class="block text-sm font-medium text-gray-700 mb-1">Message Text</label>
+                                <textarea class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wazni-green focus:border-wazni-green" 
+                                    id="messageText" rows="3" placeholder="Enter your message here"></textarea>
+                            </div>
+                            
+                            <div class="mb-4 hidden" id="foodDescriptionContainer">
+                                <label for="foodDescription" class="block text-sm font-medium text-gray-700 mb-1">Food Description</label>
+                                <textarea class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-wazni-green focus:border-wazni-green" 
+                                    id="foodDescription" rows="3" placeholder="Describe the food to analyze (e.g., pizza with cheese and pepperoni)"></textarea>
+                            </div>
+                            
+                            <button type="submit" class="w-full bg-wazni-green hover:bg-wazni-dark text-white font-medium py-2 px-4 rounded-lg transition duration-200">
+                                Send Message
+                            </button>
+                        </form>
+                        
+                        <div class="hidden mt-4 text-center" id="loading">
+                            <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-wazni-green border-t-transparent"></div>
+                            <p class="mt-2 text-wazni-dark">Sending message...</p>
+                        </div>
+                        
+                        <div id="resultContainer" class="mt-6 hidden">
+                            <h5 id="resultTitle" class="font-semibold"></h5>
+                            <p id="resultMessage" class="mt-1"></p>
+                            <pre id="resultDetails" class="mt-2 p-3 bg-gray-50 rounded-lg text-sm overflow-auto max-h-[200px]"></pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="space-y-6">
+                <!-- Live Messages Card -->
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                    <div class="bg-wazni-green text-white p-4">
+                        <h3 class="text-xl font-semibold">Live Messages</h3>
+                    </div>
+                    <div class="p-6">
+                        <div class="bg-gray-50 rounded-lg p-4 h-[400px] overflow-y-auto">
+                            <div id="messages-list" class="flex flex-col space-y-4">
+                                <div class="text-center text-gray-500 py-8">
+                                    <p>No messages yet. Connect your WhatsApp account and wait for incoming messages.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Instructions Card -->
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                    <div class="bg-wazni-green text-white p-4">
+                        <h3 class="text-xl font-semibold">Instructions</h3>
+                    </div>
+                    <div class="p-6">
+                        <h5 class="font-medium text-wazni-dark mb-2">How to Test the WhatsApp Chatbot:</h5>
+                        <ol class="list-decimal pl-5 mb-6 space-y-1">
+                            <li>Scan the QR code with your WhatsApp app to connect your account</li>
+                            <li>Once connected, you can send a test message to any phone number</li>
+                            <li>To test food analysis, select "Food Analysis" from the dropdown</li>
+                            <li>Enter a food description (e.g., "pizza with cheese and pepperoni")</li>
+                            <li>The chatbot will analyze the food and send the results</li>
+                        </ol>
+                        
+                        <h5 class="font-medium text-wazni-dark mb-2">Testing with Real Users:</h5>
+                        <ol class="list-decimal pl-5 space-y-1">
+                            <li>Have users send messages to your connected WhatsApp number</li>
+                            <li>Messages will appear in the "Live Messages" section</li>
+                            <li>The chatbot will automatically respond to food-related queries</li>
+                            <li>Users can include "food" or "analyze" in their messages</li>
+                            <li>Users can also send photos of food for analysis</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // DOM elements
+        let statusBadge, statusMessage, qrcodeContainer, authenticatedContainer, qrcodeDiv;
+        let messageForm, phoneInput, messageInput, sendButton, loading;
+        let resultContainer, resultTitle, resultMessage, resultDetails;
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize DOM elements
+            statusBadge = document.getElementById('status-badge');
+            statusMessage = document.getElementById('status-message');
+            qrcodeContainer = document.getElementById('qrcode-container');
+            authenticatedContainer = document.getElementById('authenticated-container');
+            qrcodeDiv = document.getElementById('qrcode');
+            messageForm = document.getElementById('testMessageForm');
+            phoneInput = document.getElementById('phoneNumber');
+            messageInput = document.getElementById('messageText');
+            sendButton = document.getElementById('send-button');
+            loading = document.getElementById('loading');
+            resultContainer = document.getElementById('resultContainer');
+            resultTitle = document.getElementById('resultTitle');
+            resultMessage = document.getElementById('resultMessage');
+            resultDetails = document.getElementById('resultDetails');
+            
+            // Socket.io connection
+            let socket;
+            try {
+                socket = io('https://wazni-ai.web.app');
+            } catch (error) {
+                console.error("Error connecting to Socket.io:", error);
+                updateStatus('error', 'Failed to connect to server. Please refresh the page.');
+                return;
+            }
+            
+            // Toggle message input fields based on message type
+            messageType.addEventListener('change', function() {
+                if (this.value === 'analyze') {
+                    messageTextContainer.classList.add('hidden');
+                    foodDescriptionContainer.classList.remove('hidden');
+                } else {
+                    messageTextContainer.classList.remove('hidden');
+                    foodDescriptionContainer.classList.add('hidden');
+                }
+            });
+            
+            // Handle form submission
+            testMessageForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                // Get form values
+                const phoneNumber = document.getElementById('phoneNumber').value.trim();
+                const type = messageType.value;
+                const messageText = document.getElementById('messageText').value.trim();
+                const foodDescription = document.getElementById('foodDescription').value.trim();
+                
+                // Show loading indicator
+                loading.classList.remove('hidden');
+                resultContainer.classList.add('hidden');
+                
+                try {
+                    let endpoint = '';
+                    let payload = {};
+                    
+                    if (type === 'text') {
+                        endpoint = '/api/whatsapp-web/send';
+                        payload = {
+                            phoneNumber: phoneNumber,
+                            message: messageText
+                        };
+                    } else if (type === 'analyze') {
+                        endpoint = '/api/whatsapp-web/analyze';
+                        payload = {
+                            phoneNumber: phoneNumber,
+                            foodDescription: foodDescription
+                        };
+                    }
+                    
+                    // Send the request
+                    const response = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(payload)
+                    });
+                    
+                    const data = await response.json();
+                    
+                    // Display result
+                    resultContainer.classList.remove('hidden');
+                    
+                    if (response.ok) {
+                        resultTitle.textContent = 'Message Sent Successfully';
+                        resultTitle.className = 'font-semibold text-wazni-success';
+                        resultMessage.textContent = 'Your message has been sent successfully.';
+                        resultDetails.textContent = JSON.stringify(data, null, 2);
+                        
+                        // Add the message to the messages list
+                        addMessage({
+                            from: 'You',
+                            to: phoneNumber,
+                            body: type === 'text' ? messageText : `Food Analysis: ${foodDescription}`,
+                            response: data.analysis || 'Message sent successfully',
+                            timestamp: new Date().getTime() / 1000
+                        });
+                        
+                        // Clear form
+                        if (type === 'text') {
+                            document.getElementById('messageText').value = '';
+                        } else {
+                            document.getElementById('foodDescription').value = '';
+                        }
+                    } else {
+                        resultTitle.textContent = 'Error Sending Message';
+                        resultTitle.className = 'font-semibold text-wazni-error';
+                        resultMessage.textContent = data.error || 'An error occurred while sending the message.';
+                        resultDetails.textContent = JSON.stringify(data, null, 2);
+                    }
+                } catch (error) {
+                    resultContainer.classList.remove('hidden');
+                    resultTitle.textContent = 'Error';
+                    resultTitle.className = 'font-semibold text-wazni-error';
+                    resultMessage.textContent = 'An error occurred while sending the message.';
+                    resultDetails.textContent = error.toString();
+                } finally {
+                    loading.classList.add('hidden');
+                }
+            });
+            
+            // Socket.io event handlers
+            socket.on('connect', () => {
+                console.log('Connected to server');
+            });
+            
+            socket.on('connect_error', (error) => {
+                console.error('Socket.io connection error:', error);
+                updateStatus('error', 'Failed to connect to server. Please refresh the page.');
+            });
+            
+            socket.on('status', (data) => {
+                updateStatus(data.state, data.message);
+            });
+            
+            socket.on('qr', (qr) => {
+                // Generate QR code
+                qrcodeDiv.innerHTML = '';
+                
+                // Create an image element instead of using canvas
+                const qrImg = document.createElement('img');
+                qrImg.className = 'mx-auto';
+                qrImg.alt = 'WhatsApp QR Code';
+                
+                // Generate QR code as data URL
+                QRCode.toDataURL(qr, { width: 250 }, function(error, url) {
+                    if (error) {
+                        console.error('Error generating QR code', error);
+                    } else {
+                        qrImg.src = url;
+                        qrcodeDiv.appendChild(qrImg);
+                    }
+                });
+                
+                // Update UI
+                qrcodeContainer.classList.remove('hidden');
+                authenticatedContainer.classList.add('hidden');
+                testMessageCard.classList.add('hidden');
+                
+                // Update status
+                updateStatus('qr');
+            });
+            
+            socket.on('new_message', (message) => {
+                console.log('New message received', message);
+                addMessage(message);
+            });
+            
+            socket.on('message_result', (result) => {
+                console.log('Message result', result);
+                
+                // Display result
+                resultContainer.classList.remove('hidden');
+                
+                if (result.success) {
+                    resultTitle.textContent = 'Message Sent Successfully';
+                    resultTitle.className = 'font-semibold text-wazni-success';
+                    resultMessage.textContent = 'Your message has been sent successfully.';
+                    resultDetails.textContent = JSON.stringify(result, null, 2);
+                } else {
+                    resultTitle.textContent = 'Error Sending Message';
+                    resultTitle.className = 'font-semibold text-wazni-error';
+                    resultMessage.textContent = result.error || 'An error occurred while sending the message.';
+                    resultDetails.textContent = JSON.stringify(result, null, 2);
+                }
+                
+                loading.classList.add('hidden');
+            });
+            
+            // Function to update status
+            function updateStatus(state, message) {
+                // Update status badge
+                statusBadge.className = getStatusBadgeClass(state);
+                
+                // Update status text
+                switch (state) {
+                    case 'initializing':
+                        statusBadge.textContent = 'Initializing';
+                        statusMessage.className = 'mb-6 p-4 bg-blue-50 text-blue-700 rounded-lg';
+                        statusMessage.textContent = 'Initializing WhatsApp Web client. Please wait...';
+                        break;
+                    case 'qr':
+                        statusBadge.textContent = 'QR Code Ready';
+                        statusMessage.className = 'mb-6 p-4 bg-blue-50 text-blue-700 rounded-lg';
+                        statusMessage.textContent = 'Please scan the QR code with your WhatsApp app.';
+                        break;
+                    case 'authenticated':
+                        statusBadge.textContent = 'Authenticated';
+                        statusMessage.className = 'mb-6 p-4 bg-green-50 text-green-700 rounded-lg';
+                        statusMessage.textContent = 'Authentication successful! Initializing...';
+                        qrcodeContainer.classList.add('hidden');
+                        authenticatedContainer.classList.remove('hidden');
+                        break;
+                    case 'ready':
+                        statusBadge.textContent = 'Ready';
+                        statusMessage.className = 'mb-6 p-4 bg-green-50 text-green-700 rounded-lg';
+                        statusMessage.textContent = 'WhatsApp Web client is ready! You can now test the chatbot.';
+                        qrcodeContainer.classList.add('hidden');
+                        authenticatedContainer.classList.remove('hidden');
+                        testMessageCard.classList.remove('hidden');
+                        break;
+                    case 'disconnected':
+                        statusBadge.textContent = 'Disconnected';
+                        statusMessage.className = 'mb-6 p-4 bg-red-50 text-red-700 rounded-lg';
+                        statusMessage.textContent = message || 'WhatsApp Web client has been disconnected.';
+                        break;
+                    case 'auth_failure':
+                        statusBadge.textContent = 'Auth Failed';
+                        statusMessage.className = 'mb-6 p-4 bg-red-50 text-red-700 rounded-lg';
+                        statusMessage.textContent = message || 'Authentication failed. Please try again.';
+                        break;
+                    case 'error':
+                        statusBadge.textContent = 'Error';
+                        statusMessage.className = 'mb-6 p-4 bg-red-50 text-red-700 rounded-lg';
+                        statusMessage.textContent = message || 'An error occurred. Please try again.';
+                        break;
+                    default:
+                        statusBadge.textContent = state;
+                        statusMessage.className = 'mb-6 p-4 bg-blue-50 text-blue-700 rounded-lg';
+                        statusMessage.textContent = message || 'Unknown state';
+                }
+            }
+            
+            // Function to get status badge class
+            function getStatusBadgeClass(state) {
+                const baseClass = 'px-3 py-1 rounded-full text-sm text-white ';
+                
+                switch (state) {
+                    case 'initializing':
+                        return baseClass + 'bg-wazni-warning';
+                    case 'qr':
+                        return baseClass + 'bg-wazni-info';
+                    case 'authenticated':
+                        return baseClass + 'bg-wazni-info';
+                    case 'ready':
+                        return baseClass + 'bg-wazni-success';
+                    case 'disconnected':
+                    case 'auth_failure':
+                    case 'error':
+                        return baseClass + 'bg-wazni-error';
+                    default:
+                        return baseClass + 'bg-gray-500';
+                }
+            }
+            
+            // Function to add a message to the messages list
+            function addMessage(message) {
+                // Clear the "no messages" placeholder if it exists
+                const placeholder = messagesList.querySelector('.text-center');
+                if (placeholder) {
+                    messagesList.innerHTML = '';
+                }
+                
+                // Create message elements
+                const messageDiv = document.createElement('div');
+                messageDiv.className = message.from === 'You' 
+                    ? 'bg-wazni-light text-wazni-dark p-3 rounded-lg ml-auto max-w-[80%]' 
+                    : 'bg-gray-100 p-3 rounded-lg mr-auto max-w-[80%]';
+                
+                const senderDiv = document.createElement('div');
+                senderDiv.className = 'font-semibold text-sm mb-1';
+                senderDiv.textContent = message.from === 'You' ? 'You' : formatPhoneNumber(message.from);
+                
+                const bodyDiv = document.createElement('div');
+                bodyDiv.className = 'text-sm';
+                bodyDiv.textContent = message.body;
+                
+                const timeDiv = document.createElement('div');
+                timeDiv.className = 'text-xs text-gray-500 mt-1 text-right';
+                timeDiv.textContent = formatTimestamp(message.timestamp);
+                
+                // Append elements
+                messageDiv.appendChild(senderDiv);
+                messageDiv.appendChild(bodyDiv);
+                messageDiv.appendChild(timeDiv);
+                
+                // Add to messages list
+                messagesList.appendChild(messageDiv);
+                
+                // If there's a response, add it as well
+                if (message.response) {
+                    const responseDiv = document.createElement('div');
+                    responseDiv.className = 'bg-wazni-green text-white p-3 rounded-lg ml-auto max-w-[80%] mt-2';
+                    
+                    const responseSenderDiv = document.createElement('div');
+                    responseSenderDiv.className = 'font-semibold text-sm mb-1';
+                    responseSenderDiv.textContent = 'Wazni Bot';
+                    
+                    const responseBodyDiv = document.createElement('div');
+                    responseBodyDiv.className = 'text-sm';
+                    responseBodyDiv.textContent = message.response;
+                    
+                    const responseTimeDiv = document.createElement('div');
+                    responseTimeDiv.className = 'text-xs text-white/80 mt-1 text-right';
+                    responseTimeDiv.textContent = formatTimestamp(message.timestamp + 1);
+                    
+                    // Append elements
+                    responseDiv.appendChild(responseSenderDiv);
+                    responseDiv.appendChild(responseBodyDiv);
+                    responseDiv.appendChild(responseTimeDiv);
+                    
+                    // Add to messages list
+                    messagesList.appendChild(responseDiv);
+                }
+                
+                // Scroll to bottom
+                const messageContainer = messagesList.parentElement;
+                messageContainer.scrollTop = messageContainer.scrollHeight;
+            }
+            
+            // Helper function to format phone number
+            function formatPhoneNumber(phoneNumber) {
+                // Remove the @c.us suffix
+                let number = phoneNumber.replace('@c.us', '');
+                
+                // Format the number
+                if (number.length > 10) {
+                    return `+${number}`;
+                } else {
+                    return number;
+                }
+            }
+            
+            // Helper function to format timestamp
+            function formatTimestamp(timestamp) {
+                const date = new Date(timestamp * 1000);
+                return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            }
+            
+            // Check initial status
+            fetch('/api/whatsapp-web/status')
+                .then(response => response.json())
+                .then(data => {
+                    updateStatus(data.state);
+                    
+                    // If already authenticated, show the test message card
+                    if (data.state === 'ready') {
+                        qrcodeContainer.classList.add('hidden');
+                        authenticatedContainer.classList.remove('hidden');
+                        testMessageCard.classList.remove('hidden');
+                    }
+                    
+                    // If QR code is available, fetch it
+                    if (data.state === 'qr') {
+                        fetch('/api/whatsapp-web/qr')
+                            .then(response => response.json())
+                            .then(data => {
+                                if (data.qr) {
+                                    // Generate QR code
+                                    qrcodeDiv.innerHTML = '';
+                                    
+                                    // Create an image element
+                                    const qrImg = document.createElement('img');
+                                    qrImg.className = 'mx-auto';
+                                    qrImg.alt = 'WhatsApp QR Code';
+                                    
+                                    // Generate QR code as data URL
+                                    QRCode.toDataURL(data.qr, { width: 250 }, function(error, url) {
+                                        if (error) {
+                                            console.error('Error generating QR code', error);
+                                        } else {
+                                            qrImg.src = url;
+                                            qrcodeDiv.appendChild(qrImg);
+                                        }
+                                    });
+                                }
+                            })
+                            .catch(error => console.error('Error fetching QR code:', error));
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching status:', error);
+                    updateStatus('error', 'Failed to connect to server. Please refresh the page.');
+                });
+        });
+    </script>
+</body>
+</html> 

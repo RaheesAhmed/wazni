@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>وزني - Test Chat</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'wazni-green': '#479F78',
+                        'wazni-beige': '#FAF7F2',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <!-- Mobile View -->
+    <div class="md:hidden min-h-screen flex flex-col">
+        <!-- Header -->
+        <div class="bg-wazni-green p-4 flex items-center justify-between">
+            <a href="/" class="text-white/80 text-sm hover:text-white transition-colors">
+                Back to Home
+            </a>
+            <div class="flex items-center gap-2">
+                <span class="text-white text-xl">AI</span>
+                <span class="text-white text-2xl font-bold">وزني</span>
+            </div>
+        </div>
+
+        <!-- Chat Container -->
+        <div class="flex-1 flex flex-col p-4 space-y-4 overflow-y-auto bg-gray-100" id="chatContainer">
+            <!-- Messages will be added here -->
+            <div class="bg-white p-4 rounded-lg shadow-sm max-w-[80%] self-start">
+                <p class="text-gray-800">Welcome! Send me what you ate or a photo of your meal, and I'll calculate the calories for you! 🍽️</p>
+            </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="bg-white border-t p-4 space-y-4">
+            <div class="flex items-center space-x-2">
+                <label class="bg-wazni-green text-white p-2 rounded-full cursor-pointer hover:bg-wazni-green/90 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z" />
+                    </svg>
+                    <input type="file" class="hidden" id="imageInput" accept="image/*">
+                </label>
+                <input 
+                    type="text" 
+                    id="messageInput"
+                    class="flex-1 border rounded-full px-4 py-2 focus:outline-none focus:ring-2 focus:ring-wazni-green"
+                    placeholder="Type what you ate..."
+                >
+                <button 
+                    onclick="sendMessage()"
+                    class="bg-wazni-green text-white p-2 rounded-full hover:bg-wazni-green/90 transition-colors"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Desktop View -->
+    <div class="hidden md:flex flex-col items-center justify-center min-h-screen px-6 text-center">
+        <div class="bg-white/90 p-8 rounded-lg shadow-lg max-w-md">
+            <h2 class="text-wazni-green text-2xl font-medium mb-4">Mobile Only Experience</h2>
+            <p class="text-gray-600">Please access Wazni from your mobile device. We currently don't support desktop version.</p>
+        </div>
+    </div>
+
+    <script>
+        const chatContainer = document.getElementById('chatContainer');
+        const messageInput = document.getElementById('messageInput');
+        const imageInput = document.getElementById('imageInput');
+        let testPhoneNumber = '+19152866501';
+
+        // Add message to chat
+        function addMessage(message, isUser = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `p-4 rounded-lg shadow-sm max-w-[80%] ${isUser ? 'self-end bg-wazni-green text-white' : 'self-start bg-wazni-green text-gray-800'}`;
+            
+            if (message.startsWith('data:image')) {
+                const img = document.createElement('img');
+                img.src = message;
+                img.className = 'max-w-full rounded';
+                messageDiv.appendChild(img);
+            } else {
+                const textSpan = document.createElement('span');
+                textSpan.className = 'break-words';
+                textSpan.textContent = message;
+                messageDiv.appendChild(textSpan);
+            }
+            
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // Send message
+        async function sendMessage() {
+            const message = messageInput.value.trim();
+            const imageFile = imageInput.files[0];
+            
+            if (!message && !imageFile) return;
+
+            try {
+                let imageData = null;
+                if (imageFile) {
+                    // Convert image to base64
+                    imageData = await new Promise((resolve) => {
+                        const reader = new FileReader();
+                        reader.onloadend = () => resolve(reader.result);
+                        reader.readAsDataURL(imageFile);
+                    });
+                    addMessage(imageData, true);
+                    imageInput.value = '';
+                }
+
+                if (message) {
+                    addMessage(message, true);
+                    messageInput.value = '';
+                }
+
+                // Send to backend
+                const response = await fetch('/api/analyze-food', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        phone: testPhoneNumber,
+                        message: message,
+                        image: imageData
+                    }),
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to get response');
+                }
+
+                const data = await response.json();
+                addMessage(data.message);
+            } catch (error) {
+                console.error('Error:', error);
+                addMessage('Sorry, I could not process that request. Please try again.');
+            }
+        }
+
+        // Handle Enter key
+        messageInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        // Handle image selection
+        imageInput.addEventListener('change', function(e) {
+            if (this.files[0]) {
+                sendMessage();
+            }
+        });
+    </script>
+</body>
+</html> 
