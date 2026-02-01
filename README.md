@@ -28,7 +28,7 @@ Rename the `.env.example` file to `.env` and fill in the variables.
 1. Clone the repository:
 
 ```bash
-git clone https://github.com/jakeelmir/wazni.ai.git
+git clone https://github.com/raheesahmed/wazni.git
 cd wazni.ai
 ```
 
